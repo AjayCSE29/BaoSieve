@@ -2,7 +2,7 @@
 
 ## Assets and security goal
 
-The protected asset is the boot flash address range `0x000000..0x03FFFF`. The policy core buffers each complete SPI frame before deciding whether any of its bytes may reach the output transmitter. A denied frame emits a deny command to TX, keeps output CS inactive, latches tamper, and creates a denial audit record.
+The protected asset is the boot flash address range `0x000000..0x03FFFF`. Writes, erases, and other non-READ commands are buffered as complete SPI frames before any byte reaches the output transmitter. READ (`0x03`) uses the hybrid exception: policy decides after the four-byte opcode/address header, then streams the header and checked read-byte commands while CS is active. A denied store-forward frame keeps output CS inactive; a denied cut-through READ aborts the already active downstream transaction, clamps MISO, latches tamper, and creates a denial audit record.
 
 ## Adversary model
 
@@ -26,11 +26,13 @@ In the four-core pipeline, provisioning arrives on FIFO2 before run mode. `LOCK_
 | 6 | `DENY_MALFORMED_FRAME` | Address or command length is too short/invalid |
 | 7 | `DENY_ADDR_WRAP` | Address range exceeds 24-bit flash space |
 | 8 | `DENY_NO_WREN` | Page program or sector erase has no armed WREN |
-| 9 | `DENY_PROTECTED_REGION` | Write/erase overlaps protected bytes |
-| 10 | `DENY_BOUNDARY_CROSS` | Write/erase crosses a protected-window boundary |
+| 9 | `DENY_PROTECTED_REGION` | Write/erase overlaps protected bytes, or READ starts inside a `NO_READ` window |
+| 10 | `DENY_BOUNDARY_CROSS` | Write/erase crosses a protected-window boundary, or a cut-through READ reaches a `NO_READ` boundary |
 | 11 | `DENY_POLICY_LOCKED` | Policy update attempted after lock |
 
-In the four-core pipeline, an allowed frame is forwarded only after its complete frame terminator has arrived and the policy checks pass. Denied write/erase and denied transactions clear WREN state. The physical FIFO0 adapter exercises the same decisions but does not forward SPI bytes to an egress core.
+In the four-core pipeline, `0x03` READ is decided as soon as its opcode and three address bytes are buffered. A start address inside a `NO_READ` window is denied before any output begins. Otherwise the header is forwarded immediately; each subsequent requested byte is checked for 24-bit wrap and `NO_READ` protection before a `CMD_READ_BYTE` reaches TX. If a later byte crosses into a forbidden window, policy aborts mid-stream with `DENY_BOUNDARY_CROSS`, deasserts downstream CS through the deny command, clamps MISO, and latches tamper. This means data from earlier permitted addresses in the same READ can already have returned before a later boundary violation is discovered.
+
+Writes and erases remain complete-frame store-and-forward. In particular, page program, sector erase, chip erase, malformed frames, and unknown commands cannot begin output before policy accepts the whole frame; denied writes/erases therefore leak no output bytes. Denied transactions clear WREN state. The 4-byte READ decision introduces deterministic header processing/forwarding latency before MISO return begins. A real SPI flash interface must provide that time as dummy cycles (for example Fast Read `0x0B`) or as an agreed turnaround window; the current ordinary `0x03` simulation uses two upstream dummy bytes. The physical FIFO0 adapter tests policy transport only and does not implement the four-core GPIO/MISO path.
 
 ## Physical Dabao A0 verification scope
 
@@ -38,7 +40,7 @@ The policy engine was also executed on physical Baochip-1x silicon in a Dabao A0
 
 The six physical cases passed: post-lock window tamper, READ, WREN plus allowed page program, WREN plus protected sector erase, chip erase, and WREN plus 24-bit wrapping page program. These generated nine audit records because WREN itself has a record. The timestamp byte is the actual `aclk_counter() & 0xff`, so records preserve only the low eight cycle bits. The image was uploaded through stock `bio-loader` into PDDB app-key storage and removed afterward with `bio clear`; no developer mode, `boot1`, or eFuse changes were used. The captured sanitized output is `evidence/dabao-live.log`.
 
-This physical run validates execution of the policy engine and its FIFO0 audit transport on silicon. It does **not** validate physical SPI pin capture/replay, the four-core FIFO0–FIFO3 pipeline, Xous MMU single-owner isolation, or Dabao IOX signal routing. Those four-core behaviors are covered by the pinned `bio-sim` Verilator suite against unmodified `bio_bdma` ASIC RTL; the simulator does not model the Xous MMU or physical board routing.
+This physical run validates execution of the policy rules supported by that single-core target and its FIFO0 audit transport on silicon. It predates the hybrid cut-through READ extension and does **not** validate live MISO return, physical SPI pin capture/replay, the four-core FIFO0–FIFO3 pipeline, Xous MMU single-owner isolation, or Dabao IOX signal routing. Those four-core behaviors, including cut-through and mid-stream abort, are covered by the pinned `bio-sim` Verilator suite against unmodified `bio_bdma` ASIC RTL; the simulator does not model the Xous MMU or physical board routing.
 
 ## Non-goals and limits
 

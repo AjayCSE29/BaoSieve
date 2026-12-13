@@ -1,32 +1,32 @@
 # BaoSieve
 
-BaoSieve is a four-core BIO SPI capture-and-replay pipeline that buffers each complete command, enforces a locked flash policy, and only forwards approved frames.
+BaoSieve is a four-core BIO SPI policy pipeline that decides READs after a four-byte header with live MISO return, while holding every write and erase until the complete frame passes policy.
 
 ```text
-SPI input pads                          BIO FIFO fabric (unidirectional)                 SPI output pads
-GPIO_IN[0..2] -> Core 0 RX --DATA/END--> fifo0 --> Core 1 policy --approved--> fifo1 --> Core 2 TX -> GPIO_OUT[8..12]
-                                             ^                        |
-Host provisioning ---------------------- fifo2                        +--audit--> fifo3 --> Host
-                                                                      |
-GPIO_IN[8,12] <- pad feedback <- GPIO_OUT[8,12] -- Core 3 monitor <--+
-                                                      |                 (Test #14 loopback)
-                                                      +-------------------------------> GPIO_OUT[13]
+GPIO_IN[0..2] -> Core 0 RX -> fifo0 -> Core 1 policy -> fifo1 -> Core 2 TX -> GPIO_OUT[8..14]
+                                  ^          |                    ^                 |
+Host provisioning ----------- fifo2          +-> fifo3 -> Host    |                 +-> MISO_HOST[14]
+                                             |                    |
+MISO_FLASH GPIO_IN[3] --------------------------------------------->+
+GPIO_OUT[8,12] -- simulator pad feedback --> Core 3 monitor --> GPIO_OUT[13]
 ```
 
-`fifo0` carries receiver words to policy; `fifo1` carries approved words or a deny latch to TX; `fifo2` carries host provisioning commands; `fifo3` carries two-word audit records to the host. Core 3 monitors the tamper/CS invariant. Simulator pin feedback is enabled only for the watchdog fault-injection test; physical board routing is outside this simulation.
+`fifo0` carries received words to policy; `fifo1` carries approved write/erase frames, cut-through READ headers/read-byte commands, or a deny latch; `fifo2` carries provisioning; `fifo3` carries two-word audits. The Core 1 policy performs a cut-through decision for `0x03` after the opcode and three address bytes. It streams the header to Core 2 while input CS remains low, checks each returned address for wrap and `NO_READ` protection, and sends flash MISO from `gpio_in[3]` to host MISO on `gpio_out[14]`. A later forbidden address aborts the live read. Writes, erases, and other commands remain full-frame store-and-forward, so denied writes/erases emit no downstream bytes. Core 3 monitors the tamper/CS invariant. Simulator pad feedback is enabled for the watchdog fault-injection test; it is not a physical routing model.
 
 ## Measured RTL results
 
-The following are BIO binary sizes and timings measured in the pinned Verilator simulation. Each binary is below the 3,840-byte per-core limit.
+BIO image sizes and timing were measured in pinned Verilator simulation; every core image is below 3,840 bytes.
 
 | Core | Module | Image size |
 |---:|---|---:|
 | 0 | RX | 190 B |
-| 1 | Policy | 1,920 B |
-| 2 | TX | 200 B |
+| 1 | Policy | 2,816 B |
+| 2 | TX | 290 B |
 | 3 | Monitor | 36 B |
+| Test-only | Faulty TX | 196 B |
+| Physical FIFO0 adapter | Dabao A0 policy | 1,504 B |
 
-The input SCK half-period sweep used `128`, `160`, `192`, and `256` simulator cycles. All four produced `03 00 01 00` with 32 output clock edges after setting Core 2's fixed divider to 64.
+The input SCK half-period sweep used `128`, `160`, `192`, and `256` simulator cycles. Every run reconstructed `03 00 01 00` with 32 SCK output edges after setting Core 2's fixed divider to 64.
 
 | SCK_IN half-period | Result | CS_IN rise → CS_OUT fall |
 |---:|---|---:|
@@ -35,7 +35,7 @@ The input SCK half-period sweep used `128`, `160`, `192`, and `256` simulator cy
 | 192 cycles | 32/32 bits | 509 cycles |
 | 256 cycles | 32/32 bits | 510 cycles |
 
-The 14-case regression matrix was run against the unmodified `bio_bdma` RTL:
+All 16 regression cases run against unmodified `bio_bdma` RTL:
 
 | # | Case | Expected check |
 |---:|---|---|
@@ -50,17 +50,23 @@ The 14-case regression matrix was run against the unmodified `bio_bdma` RTL:
 | 9 | `post_lock_window_tamper` | Ignore/log locked policy update |
 | 10 | `unknown_opcode_ff` | Deny unknown opcode |
 | 11 | `truncated_two_byte_address` | Deny malformed address frame |
-| 12 | `overflow_33_bytes` | Deny frame over 32 bytes |
+| 12 | `overflow_33_bytes` | Armed PAGE_PROGRAM overflow; no output CS edges |
 | 13 | `midbyte_cs_abort` | Deny partial-byte frame |
 | 14 | `monitor_catches_rogue_tx` | Core 3 flags injected CS/tamper violation |
+| 15 | `cutthrough_read_miso` | READ starts before input CS rises; exact A5 5A return |
+| 16 | `cutthrough_read_midstream_abort` | Return allowed byte, abort at `NO_READ` boundary |
 
-**Regression result: 14/14 PASS.** The showcase drives six SPI frames (READ, WREN, page program, WREN, protected sector erase, chip erase), checks six audit records, and writes `waveform/baosieve_showcase.fst`.
+**Regression result: 16/16 PASS.** Test #15 proves cut-through ordering: `CS_OUT_n` falls at cycle **33,106**, before `CS_IN_n` rises at **49,865**. Test #16 raises downstream `CS_OUT_n` at **49,368** on the protected boundary, before input CS rises at **49,865**; byte `5A` was already returned from the preceding allowed address, then MISO clamps and tamper latches.
+
+The showcase contains six audited commands: cut-through READ `03 00 01 00 00 00` returning `A5 5A`, allowed WREN and PAGE_PROGRAM, armed protected erase, and chip erase. The two denied transactions have zero downstream CS edges. It writes `waveform/baosieve_showcase.fst`.
+
+**SPI timing trade-off:** deciding after four READ bytes avoids waiting for `FRAME_END`, but deterministic header-policy and forwarding latency delays when returned MISO bytes shift back. A physical flash design must budget that interval with dummy cycles, as in Fast Read `0x0B`, or an agreed turnaround window. Writes and erases retain full-frame buffering and zero-leakage denial behavior.
 
 ## Physical Baochip-1x Silicon Verification (Dabao A0)
 
 The physical policy target was verified on a Dabao A0 running stock signed Xous `v0.10.1-43-g8964027ff`, using stock `baochip/bio-loader` with `--upload --clear-after`. This used ordinary Xous BIO loading and PDDB app-key storage; it did not use developer mode or modify `boot1` or eFuses. The image was cleared after the run.
 
-The physical adapter, [`sw/baosieve_policy_dabao/main.c`](sw/baosieve_policy_dabao/main.c), is **1,504 B** and runs the same policy engine, lock handling, protected-window checks, WREN state, and audit encoding. Its transport is adapted to the stock signed console: `dabao-console` exposes one BIO core and `FIFO0` (`bio tx` / `bio rx`), not four independently started cores or FIFO banks 0–3. The adapter receives host-injected tagged frames and returns audit words on shared FIFO0. It does not claim to physically capture SPI pins or replay approved traffic. The complete RX/Policy/TX/Monitor pipeline and four-bank handoff remain verified in `baochip/bio-sim` against the unmodified `bio_bdma` ASIC RTL.
+The physical adapter, [`sw/baosieve_policy_dabao/main.c`](sw/baosieve_policy_dabao/main.c), is **1,504 B** and exercises the policy rules, lock handling, protected-window checks, WREN state, and audit encoding supported by that earlier single-core target. It predates the hybrid cut-through READ extension and does not implement live MISO streaming. Its transport is adapted to the stock signed console: `dabao-console` exposes one BIO core and `FIFO0` (`bio tx` / `bio rx`), not four independently started cores or FIFO banks 0–3. The adapter receives host-injected tagged frames and returns audit words on shared FIFO0. It does not claim to physically capture SPI pins or replay approved traffic. The complete hybrid RX/Policy/TX/Monitor pipeline and four-bank handoff remain verified in `baochip/bio-sim` against the unmodified `bio_bdma` ASIC RTL.
 
 All six physical cases passed and produced nine audit records. WREN is independently audited before its associated write/erase transaction.
 
@@ -115,7 +121,7 @@ To reuse a local `bio-sim` checkout as an offline Git source and choose an outpu
   --workspace /tmp/baosieve-clean-verify
 ```
 
-The script checks out the exact pinned commit into a clean workspace, applies the patches, copies only BaoSieve sources/configs/runner, builds all five BIO images, checks each image is below 3,840 bytes, rebuilds the simulator container, runs all 14 tests, then runs and validates the six-frame showcase and FST output.
+The script checks out the exact pinned commit into a clean workspace, applies the patches, copies only BaoSieve sources/configs/runner, builds all five BIO images, checks each image is below 3,840 bytes, rebuilds the simulator container, runs all 16 tests (including exact MOSI reconstruction on both benign tests), then validates the showcase audits, cut-through MISO return, CS behavior, and FST output.
 
 ## AI Assistance Disclosure
 

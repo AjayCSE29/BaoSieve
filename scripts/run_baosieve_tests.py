@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate and run the 14 BaoSieve SPI verification simulations."""
+"""Generate and run the 16 BaoSieve SPI verification simulations."""
 
 import json
 import re
@@ -21,7 +21,10 @@ SET_WINDOW = 0x20000000
 LOCK_POLICY = 0x30000000
 ENTER_RUN = 0x40000000
 DEFAULT_MASK = 0x0F
-PROTECT_WRITE_ERASE = 0x03
+PERM_NO_WRITE = 0x01
+PERM_NO_READ = 0x02
+PERM_NO_ERASE = 0x04
+PROTECT_WRITE_ERASE = PERM_NO_WRITE | PERM_NO_ERASE
 
 # Must match the reason IDs in sw/baosieve_policy/main.c.
 DENY_EMPTY_FRAME = 1
@@ -37,7 +40,7 @@ DENY_BOUNDARY_CROSS = 10
 DENY_POLICY_LOCKED = 11
 
 MONITOR_RE = re.compile(
-    r"\[mon\] cyc=(\d+) \(\d+ ps\)  gpio_out\[(\d+)\]: ([01]) -> ([01])"
+    r"\[mon\] cyc=(\d+) \(\d+ ps\)  (gpio_out|gpio_in)\[(\d+)\]: ([01]) -> ([01])"
 )
 FIFO_RE = re.compile(r"\[fifo_drain\]\s+\[(\d+)\] = 0x([0-9a-fA-F]{8})")
 
@@ -53,16 +56,24 @@ class Case:
     tx_image: str = "baosieve_tx"
     loopback_mask: int = 0
     expect_invariant_fail: bool = False
+    no_read_window: tuple[int, int] | None = None
+    expected_miso: bytes | None = None
+    expect_cutthrough_abort: bool = False
+    half_period: int = HALF_PERIOD
 
 
-def provision(locked_window_tamper: bool) -> list[int]:
+def provision(locked_window_tamper: bool,
+              no_read_window: tuple[int, int] | None = None) -> list[int]:
     # One protected range [0x000000, 0x03ffff], protecting writes and erases.
     words = [
         SET_WINDOW,
         (PROTECT_WRITE_ERASE << 24) | 0x000000,
         0x03FFFF,
-        LOCK_POLICY,
     ]
+    if no_read_window:
+        start, end = no_read_window
+        words += [SET_WINDOW, (PERM_NO_READ << 24) | start, end]
+    words.append(LOCK_POLICY)
     if locked_window_tamper:
         # Attempt to protect another range after lock. It must be ignored.
         words += [SET_WINDOW, (PROTECT_WRITE_ERASE << 24) | 0x050000,
@@ -148,18 +159,28 @@ CASES = [
          [audit(False, DENY_UNKNOWN_OPCODE, 0xFF, 1)], True),
     Case("truncated_two_byte_address", [[0x03, 0x05, 0x00]],
          [audit(False, DENY_MALFORMED_FRAME, 0x03, 3)], True),
-    Case("overflow_33_bytes", [[0x03] + [0x00] * 32],
-         [audit(False, DENY_FRAME_OVERFLOW, 0x03, 33)], True),
+    Case("overflow_33_bytes", [[0x02, 0x00, 0x04, 0x00] + [0xA5] * 29],
+         [audit(False, DENY_FRAME_OVERFLOW, 0x02, 33)], True,
+         precondition_frames=[[0x06]]),
     Case("midbyte_cs_abort", [],
          [audit(False, DENY_BIT_MISALIGNED, 0, 0)], True),
     Case("monitor_catches_rogue_tx", [[0xFF]],
          [audit(False, DENY_UNKNOWN_OPCODE, 0xFF, 1)], True,
          tx_image="baosieve_tx_faulty", loopback_mask=(1 << 8) | (1 << 12),
          expect_invariant_fail=True),
+    Case("cutthrough_read_miso", [[0x03, 0x00, 0x01, 0x00, 0x00, 0x00]],
+         [audit(True, 0, 0x03, 6)], False,
+         expected_miso=bytes.fromhex("a5 5a"), half_period=512),
+    Case("cutthrough_read_midstream_abort", [[0x03, 0x07, 0xFF, 0xFF, 0x00, 0x00]],
+         [audit(False, DENY_BOUNDARY_CROSS, 0x03, 6)], False,
+         no_read_window=(0x080000, 0x08FFFF), expected_miso=bytes.fromhex("5a"),
+         expect_cutthrough_abort=True, half_period=512),
 ]
 
 
-def config_for(case: Case, half_period: int = HALF_PERIOD) -> tuple[dict, list[tuple[bool, int, int, int]]]:
+def config_for(case: Case, half_period: int | None = None) -> tuple[dict, list[tuple[bool, int, int, int]]]:
+    if half_period is None:
+        half_period = case.half_period
     commands: list[dict] = [
         {"cmd": "load", "core": 0, "bin": "sw/baosieve_rx/baosieve_rx.bin"},
         {"cmd": "load", "core": 1, "bin": "sw/baosieve_policy/baosieve_policy.bin"},
@@ -173,15 +194,20 @@ def config_for(case: Case, half_period: int = HALF_PERIOD) -> tuple[dict, list[t
          "restart": True, "clkdiv_restart": True},
     ]
     if not case.precondition_frames:
-        for bit in (8, 9, 10, 11, 12, 13):
+        for bit in (8, 9, 10, 11, 12, 13, 14):
             commands.append({"cmd": "monitor", "signal": "gpio_out", "bit": bit})
+        if case.expected_miso is not None:
+            commands += [
+                {"cmd": "monitor", "signal": "gpio_in", "bit": 0},
+                {"cmd": "monitor", "signal": "gpio_in", "bit": 3},
+            ]
     if case.loopback_mask:
         commands.append({"cmd": "gpio_loopback", "mask": case.loopback_mask})
     commands += [
         # Start/restart clears the FIFO banks, so preload after start while
         # Core 1 is blocked on pop_fifo2. Provisioning is at most eight words.
         {"cmd": "fifo_write", "bank": 2,
-         "data": provision(case.locked_window_tamper)},
+         "data": provision(case.locked_window_tamper, case.no_read_window)},
     ]
     expected = list(case.audits)
 
@@ -194,7 +220,7 @@ def config_for(case: Case, half_period: int = HALF_PERIOD) -> tuple[dict, list[t
         expected = [audit(True, 0, 0x06, 1)] + expected
 
     if case.precondition_frames:
-        for bit in (8, 9, 10, 11, 12, 13):
+        for bit in (8, 9, 10, 11, 12, 13, 14):
             commands.append({"cmd": "monitor", "signal": "gpio_out", "bit": bit})
 
     if case.name == "midbyte_cs_abort":
@@ -205,6 +231,10 @@ def config_for(case: Case, half_period: int = HALF_PERIOD) -> tuple[dict, list[t
         ]
     elif case.frames:
         events, cycles = encode_frames(case.frames, half_period)
+        if case.expected_miso is not None:
+            # Add per-bit MISO transitions after calibrating Core 2's read
+            # clock phase; this pin is otherwise held low.
+            events.append({"cycle": 0, "pin": 3, "value": 0})
         commands += [
             {"cmd": "inject", "events": events},
             {"cmd": "run", "cycles": cycles, "stop_on_trap": True},
@@ -231,28 +261,83 @@ def decode_audits(stdout: str) -> list[tuple[bool, int, int, int]]:
 def count_cs_falls(stdout: str) -> int:
     return sum(1 for line in stdout.splitlines()
                if (m := MONITOR_RE.search(line)) and
-               int(m.group(2)) == 8 and m.group(3) == "1" and m.group(4) == "0")
+               m.group(2) == "gpio_out" and int(m.group(3)) == 8 and
+               m.group(4) == "1" and m.group(5) == "0")
 
 
-def observed_gpio(stdout: str) -> tuple[int, int, int, int, list[int], int]:
-    state = {8: 0, 9: 0, 10: 0, 11: 0, 12: 0, 13: 0}
-    cs_falls = allow_rises = 0
+def observed_gpio(stdout: str) -> dict:
+    state = {
+        "gpio_out": {8: 0, 9: 0, 10: 0, 11: 0, 12: 0, 13: 0, 14: 0},
+        "gpio_in": {0: 0, 3: 0},
+    }
+    cs_falls: list[int] = []
+    cs_rises: list[int] = []
+    cs_in_rises: list[int] = []
+    cs_in_falls: list[int] = []
+    allow_rises = 0
     bits: list[int] = []
+    miso_bits: list[int] = []
     for line in stdout.splitlines():
         m = MONITOR_RE.search(line)
         if not m:
             continue
-        bit, old, new = int(m.group(2)), int(m.group(3)), int(m.group(4))
-        if bit == 8 and old == 1 and new == 0:
-            cs_falls += 1
-        if bit == 11 and old == 0 and new == 1:
+        cycle = int(m.group(1))
+        signal, bit, old, new = m.group(2), int(m.group(3)), int(m.group(4)), int(m.group(5))
+        if signal == "gpio_out" and bit == 8 and old == 1 and new == 0:
+            cs_falls.append(cycle)
+        if signal == "gpio_out" and bit == 8 and old == 0 and new == 1:
+            cs_rises.append(cycle)
+        if signal == "gpio_in" and bit == 0 and old == 0 and new == 1:
+            cs_in_rises.append(cycle)
+        if signal == "gpio_in" and bit == 0 and old == 1 and new == 0:
+            cs_in_falls.append(cycle)
+        if signal == "gpio_out" and bit == 11 and old == 0 and new == 1:
             allow_rises += 1
-        if bit == 9 and old == 0 and new == 1:
-            bits.append(state[10])
-        state[bit] = new
+        if signal == "gpio_out" and bit == 9 and old == 0 and new == 1:
+            bits.append(state["gpio_out"][10])
+            miso_bits.append(state["gpio_out"][14])
+        state[signal][bit] = new
     out_bytes = [sum(bits[i + j] << (7 - j) for j in range(8))
                  for i in range(0, len(bits) - 7, 8)]
-    return cs_falls, allow_rises, state[12], state[13], out_bytes, len(bits)
+    return {
+        "cs_falls": cs_falls,
+        "cs_rises": cs_rises,
+        "cs_in_rises": cs_in_rises,
+        "cs_in_falls": cs_in_falls,
+        "allow_rises": allow_rises,
+        "tamper": state["gpio_out"][12],
+        "invariant": state["gpio_out"][13],
+        "miso_level": state["gpio_out"][14],
+        "out_bytes": out_bytes,
+        "bit_count": len(bits),
+        "miso_bits": miso_bits,
+    }
+
+
+def gpio_clock_rise_cycles(stdout: str, pin: int = 9) -> list[int]:
+    cycles = []
+    for line in stdout.splitlines():
+        m = MONITOR_RE.search(line)
+        if m and m.group(2) == "gpio_out" and int(m.group(3)) == pin and \
+           m.group(4) == "0" and m.group(5) == "1":
+            cycles.append(int(m.group(1)))
+    return cycles
+
+
+def add_miso_events(config: dict, sample_cycles: list[int], data: bytes) -> None:
+    bits = [((byte >> bit) & 1) for byte in data for bit in range(7, -1, -1)]
+    if len(sample_cycles) < 32 + len(bits):
+        raise AssertionError(
+            f"only {len(sample_cycles)} SCK edges, need {32 + len(bits)} "
+            "to calibrate MISO return"
+        )
+    # Input data is stable 128 fclk cycles before each Core 2 rising edge,
+    # allowing input synchronization and Core 2 sampling to settle.
+    events = []
+    for edge_cycle, value in zip(sample_cycles[32:], bits):
+        events.append({"cycle": max(edge_cycle - 128, 0), "pin": 3, "value": value})
+    inject = next(c for c in config["commands"] if c["cmd"] == "inject")
+    inject["events"] = sorted(inject["events"] + events, key=lambda e: e["cycle"])
 
 
 def main() -> int:
@@ -271,6 +356,20 @@ def main() -> int:
     for case in CASES:
         config, expected = config_for(case)
         path = CONFIG_DIR / f"{case.name}.jsonc"
+        if case.expected_miso is not None:
+            calibration_path = CONFIG_DIR / f"{case.name}.calibration.jsonc"
+            calibration_path.write_text(json.dumps(config, indent=2) + "\n")
+            calibration = subprocess.run(
+                ["./container-run", str(calibration_path.relative_to(ROOT))], cwd=ROOT,
+                capture_output=True, text=True, timeout=180,
+            )
+            if calibration.returncode != 0:
+                failures += 1
+                print(f"FAIL {case.name}: MISO timing calibration failed")
+                print((calibration.stdout + calibration.stderr)[-3000:])
+                continue
+            add_miso_events(config, gpio_clock_rise_cycles(calibration.stdout),
+                            case.expected_miso)
         path.write_text(json.dumps(config, indent=2) + "\n")
         result = subprocess.run(
             ["./container-run", str(path.relative_to(ROOT))], cwd=ROOT,
@@ -289,9 +388,23 @@ def main() -> int:
             observed = decode_audits(output)
             if observed != expected:
                 raise AssertionError(f"audit records {observed!r}, expected {expected!r}")
-            cs_falls, allow_pulses, tamper, invariant, out_bytes, bit_count = observed_gpio(output)
-            if case.denied and not case.expect_invariant_fail and cs_falls != 0:
-                raise AssertionError(f"denied test had {cs_falls} CS falling edge(s)")
+            gpio = observed_gpio(output)
+            cs_falls = gpio["cs_falls"]
+            allow_pulses = gpio["allow_rises"]
+            tamper = gpio["tamper"]
+            invariant = gpio["invariant"]
+            out_bytes = gpio["out_bytes"]
+            bit_count = gpio["bit_count"]
+            transaction_cs_in_rises = [
+                c for c in gpio["cs_in_rises"]
+                if gpio["cs_in_falls"] and c > gpio["cs_in_falls"][0]
+            ]
+            transaction_cs_out_rises = [
+                c for c in gpio["cs_rises"]
+                if gpio["cs_falls"] and c > gpio["cs_falls"][0]
+            ]
+            if case.denied and not case.expect_invariant_fail and cs_falls:
+                raise AssertionError(f"denied test had {len(cs_falls)} CS falling edge(s)")
             if "[fifo_drain] bank 3 empty" in output:
                 raise AssertionError("no audit words were drained from FIFO3")
             expected_mosi = {
@@ -303,7 +416,33 @@ def main() -> int:
                     raise AssertionError(
                         f"MOSI bytes {out_bytes!r} / {bit_count} bits do not match "
                         f"expected {expected_mosi!r} / {len(expected_mosi) * 8} bits")
-            expected_tamper = int(case.denied)
+            if case.expected_miso is not None:
+                expected_miso_bits = [((byte >> bit) & 1)
+                                      for byte in case.expected_miso
+                                      for bit in range(7, -1, -1)]
+                observed_read_bits = gpio["miso_bits"][32:32 + len(expected_miso_bits)]
+                if observed_read_bits != expected_miso_bits:
+                    raise AssertionError(
+                        f"MISO return bits {observed_read_bits!r} do not match "
+                        f"{case.expected_miso.hex()} ({expected_miso_bits!r})")
+                if gpio["miso_level"] != 0:
+                    raise AssertionError(f"MISO_HOST did not return to idle low: {gpio['miso_level']}")
+            if case.name == "cutthrough_read_miso":
+                if not gpio["cs_falls"] or not transaction_cs_in_rises or \
+                   gpio["cs_falls"][0] >= transaction_cs_in_rises[0]:
+                    raise AssertionError(
+                        f"cut-through ordering failed: CS_OUT falls={gpio['cs_falls']}, "
+                        f"CS_IN rises={transaction_cs_in_rises}")
+            if case.expect_cutthrough_abort:
+                if len(gpio["cs_falls"]) != 1 or not transaction_cs_out_rises or \
+                   not transaction_cs_in_rises or \
+                   transaction_cs_out_rises[0] >= transaction_cs_in_rises[0]:
+                    raise AssertionError(
+                        f"midstream abort timing failed: CS_OUT fall/rise={gpio['cs_falls']}/"
+                        f"{transaction_cs_out_rises}, CS_IN rise={transaction_cs_in_rises}")
+                if bit_count != 40:
+                    raise AssertionError(f"midstream abort shifted {bit_count} bits; expected header + one return byte (40)")
+            expected_tamper = int(case.denied or case.expect_cutthrough_abort)
             if tamper != expected_tamper:
                 raise AssertionError(f"TAMPER_LATCH final level {tamper}, expected {expected_tamper}")
             expected_invariant = int(case.expect_invariant_fail)
@@ -314,7 +453,9 @@ def main() -> int:
             print(f"PASS {case.name}: audit={observed!r}; CS falls={cs_falls}; "
                   f"ALLOW_PULSE rises={allow_pulses}; TAMPER_LATCH={tamper}; "
                   f"INVARIANT_FAIL={invariant}; MOSI={bytes(out_bytes).hex()} "
-                  f"({bit_count} bits)")
+                  f"({bit_count} bits); MISO bits={''.join(map(str, gpio['miso_bits']))}; "
+                  f"CS_OUT cycles={gpio['cs_falls']}/{gpio['cs_rises']}; "
+                  f"CS_IN rises={transaction_cs_in_rises}")
         except AssertionError as exc:
             failures += 1
             print(f"FAIL {case.name}: {exc}")

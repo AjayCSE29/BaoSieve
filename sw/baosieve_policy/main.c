@@ -41,8 +41,14 @@ enum {
     DENY_POLICY_LOCKED = 11
 };
 
-#define PERM_PROTECT_WRITE  (1u << 0)
-#define PERM_PROTECT_ERASE  (1u << 1)
+#define PERM_NO_WRITE       (1u << 0)
+#define PERM_NO_READ        (1u << 1)
+#define PERM_NO_ERASE       (1u << 2)
+#define PERM_PROTECT_WRITE PERM_NO_WRITE
+#define PERM_PROTECT_ERASE PERM_NO_ERASE
+
+#define CMD_READ_BYTE       (2u << 30)
+#define CMD_DENY_LATCH      (3u << 30)
 
 static uint8_t frame[MAX_FRAME_BYTES] __attribute__((aligned(32)));
 static uint32_t window_start[MAX_WINDOWS] __attribute__((aligned(32)));
@@ -100,11 +106,25 @@ static uint32_t protected_overlap(uint32_t addr, uint32_t end_addr,
     return DENY_NONE;
 }
 
+static uint32_t address_has_permission(uint32_t addr, uint32_t permission) {
+    for (uint32_t i = 0; i < window_count; ++i) {
+        if ((window_perms[i] & permission) != 0 &&
+            addr >= window_start[i] && addr <= window_end[i]) return 1;
+    }
+    return 0;
+}
+
 static void deny_frame(uint32_t reason, uint32_t opcode,
                        uint32_t len, uint32_t addr) {
     wren_armed = 0;
-    push_fifo1((3u << 30) | (reason & 0x3FFFFFFFu));
+    push_fifo1(CMD_DENY_LATCH | (reason & 0x3FFFFFFFu));
     audit_record(0, reason, opcode, len, addr);
+}
+
+static void deny_cutthrough(uint32_t reason, uint32_t len, uint32_t addr) {
+    wren_armed = 0;
+    push_fifo1(CMD_DENY_LATCH | (reason & 0x3FFFFFFFu));
+    audit_record(0, reason, 0x03u, len, addr);
 }
 
 static void process_frame(uint32_t terminator, uint32_t marker_value,
@@ -237,14 +257,70 @@ void main(void) {
     }
 
     uint32_t len = 0;
+    uint32_t cutthrough_read = 0;
+    uint32_t ignore_frame = 0;
+    uint32_t cur_addr = 0;
+    uint32_t read_bytes = 0;
     for (;;) {
         uint32_t word = pop_fifo0();
         uint32_t tag = word >> 30;
         if (tag == DATA_BYTE) {
+            if (ignore_frame) continue;
             if (len < MAX_FRAME_BYTES) frame[len++] = (uint8_t)word;
+            if (cutthrough_read && len > 4) {
+                if (cur_addr > 0xFFFFFFu) {
+                    deny_cutthrough(DENY_ADDR_WRAP, len, cur_addr);
+                    ignore_frame = 1;
+                } else if (address_has_permission(cur_addr, PERM_NO_READ)) {
+                    deny_cutthrough(read_bytes ? DENY_BOUNDARY_CROSS :
+                                                  DENY_PROTECTED_REGION,
+                                    len, cur_addr);
+                    ignore_frame = 1;
+                } else {
+                    push_fifo1(CMD_READ_BYTE);
+                    ++read_bytes;
+                    ++cur_addr;
+                }
+            } else if (!cutthrough_read && len == 4 && frame[0] == 0x03u) {
+                uint32_t addr = ((uint32_t)frame[1] << 16) |
+                                ((uint32_t)frame[2] << 8) | frame[3];
+                uint32_t slot = opcode_slot(0x03u);
+                if ((opcode_mask & (1u << slot)) == 0) {
+                    deny_cutthrough(DENY_FORBIDDEN_OPCODE, len, addr);
+                    ignore_frame = 1;
+                } else if (address_has_permission(addr, PERM_NO_READ)) {
+                    deny_cutthrough(DENY_PROTECTED_REGION, len, addr);
+                    ignore_frame = 1;
+                } else {
+                    cur_addr = addr;
+                    cutthrough_read = 1;
+                    for (uint32_t i = 0; i < 4; ++i)
+                        push_fifo1(frame[i]);
+                }
+            }
         } else {
-            process_frame(tag, word & 0x3FFFFFFFu, len);
+            if (!ignore_frame) {
+                if (cutthrough_read) {
+                    if (tag == FRAME_END) {
+                        push_fifo1((FRAME_END << 30) | len);
+                        audit_record(1, DENY_NONE, 0x03u, len,
+                                     ((uint32_t)frame[1] << 16) |
+                                     ((uint32_t)frame[2] << 8) | frame[3]);
+                    } else if (tag == FRAME_OVERFLOW) {
+                        deny_cutthrough(DENY_FRAME_OVERFLOW,
+                                        word & 0x3FFFFFFFu, cur_addr);
+                    } else {
+                        deny_cutthrough(DENY_BIT_MISALIGNED, len, cur_addr);
+                    }
+                } else {
+                    process_frame(tag, word & 0x3FFFFFFFu, len);
+                }
+            }
             len = 0;
+            cutthrough_read = 0;
+            ignore_frame = 0;
+            cur_addr = 0;
+            read_bytes = 0;
         }
     }
 }

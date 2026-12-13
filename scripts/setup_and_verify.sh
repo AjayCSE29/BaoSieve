@@ -121,8 +121,8 @@ done
 (cd "$SIM_DIR" && ./container-run --rebuild configs/smoke.jsonc)
 TEST_LOG="$WORKSPACE/baosieve-tests.log"
 (cd "$SIM_DIR" && python3 scripts/run_baosieve_tests.py) | tee "$TEST_LOG"
-grep -q '^14/14 BaoSieve tests passed$' "$TEST_LOG" || {
-  echo "the 14-case regression summary was missing or incomplete" >&2
+grep -q '^16/16 BaoSieve tests passed$' "$TEST_LOG" || {
+  echo "the 16-case regression summary was missing or incomplete" >&2
   exit 1
 }
 
@@ -143,35 +143,36 @@ records=[]
 for i in range(0,len(words),2):
     w=words[i]
     records.append((bool(w&0x80000000),(w>>24)&0x7f,(w>>16)&0xff,(w>>8)&0xff))
-expected=[(True,0,0x03,4),(True,0,0x06,1),(True,0,0x02,5),
+expected=[(True,0,0x03,6),(True,0,0x06,1),(True,0,0x02,5),
           (True,0,0x06,1),(False,9,0x20,4),(False,4,0xc7,1)]
 if records!=expected:
     raise SystemExit(f"showcase audits mismatch: {records!r}")
 levels=[int(x) for x in re.findall(r'\[fifo_drain\] bank 3 level=(\d+), reading',output)]
 if levels != [6,6]:
     raise SystemExit(f"expected two six-word FIFO3 drains, got {levels!r}")
-mon=re.compile(r'gpio_out\[(\d+)\]: ([01]) -> ([01])')
-state={8:0,9:0,10:0,11:0,12:0,13:0};bits=[];frames=[];cs_falls=allow_pulses=0
+mon=re.compile(r'\[mon\] cyc=(\d+).*gpio_out\[(\d+)\]: ([01]) -> ([01])')
+changes=[]
 for line in output.splitlines():
     m=mon.search(line)
-    if not m: continue
-    pin,old,new=map(int,m.groups())
-    if pin==8 and old==1 and new==0:
-        cs_falls+=1; bits=[]
-    if pin==9 and old==0 and new==1: bits.append(state[10])
+    if m: changes.append(tuple(map(int,m.groups())))
+state={8:0,9:0,10:0,11:0,12:0,13:0,14:0};miso=[];cs_falls=[];allow_pulses=0
+for cycle,pin,old,new in changes:
+    if pin==8 and old==1 and new==0: cs_falls.append(cycle)
+    if pin==9 and old==0 and new==1: miso.append(state[14])
     if pin==11 and old==0 and new==1: allow_pulses+=1
     state[pin]=new
-    if pin==8 and old==0 and new==1 and bits:
-        frames.append(bytes(sum(bits[j+k]<<(7-k) for k in range(8))
-                            for j in range(0,len(bits)-7,8)))
-if [x.hex() for x in frames] != ['03000100','06','02050000aa','06']:
-    raise SystemExit(f"showcase MOSI mismatch: {[x.hex() for x in frames]!r}")
-if cs_falls!=4 or allow_pulses!=4 or state[12]!=1 or state[13]!=0:
+read_bits=miso[31:47]
+if read_bits != [((byte >> bit) & 1) for byte in bytes.fromhex('a55a') for bit in range(7,-1,-1)]:
+    raise SystemExit(f"showcase MISO mismatch: {read_bits!r}")
+if len(cs_falls)!=4 or allow_pulses!=4 or state[12]!=1 or state[13]!=0:
     raise SystemExit(f"showcase pins mismatch: CS falls={cs_falls}, ALLOW={allow_pulses}, tamper={state[12]}, invariant={state[13]}")
+cs_in_rises=[int(x) for x in re.findall(r'\[mon\] cyc=(\d+).*gpio_in\[0\]: 0 -> 1',output)]
+if len(cs_in_rises)<2 or cs_falls[0]>=cs_in_rises[1]:
+    raise SystemExit(f"READ was not cut through before input CS rose: CS_OUT={cs_falls}, CS_IN={cs_in_rises}")
 fst=sim/'waveform/baosieve_showcase.fst'
 if not fst.is_file() or fst.stat().st_size==0:
     raise SystemExit(f"showcase FST missing or empty: {fst}")
-print(f"PASS showcase: 6 audits, MOSI {[x.hex() for x in frames]}, two FIFO3 drains, FST {fst} ({fst.stat().st_size} B)")
+print(f"PASS showcase: 6 audits, cut-through MISO A55A, four approved CS starts, denied transactions produced no CS starts, two FIFO3 drains, FST {fst} ({fst.stat().st_size} B)")
 PYVALIDATE
 
 echo "PASS: clean BaoSieve verification workspace: $SIM_DIR"
