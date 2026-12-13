@@ -56,9 +56,39 @@ The 14-case regression matrix was run against the unmodified `bio_bdma` RTL:
 
 **Regression result: 14/14 PASS.** The showcase drives six SPI frames (READ, WREN, page program, WREN, protected sector erase, chip erase), checks six audit records, and writes `waveform/baosieve_showcase.fst`.
 
+## Physical Baochip-1x Silicon Verification (Dabao A0)
+
+The physical policy target was verified on a Dabao A0 running stock signed Xous `v0.10.1-43-g8964027ff`, using stock `baochip/bio-loader` with `--upload --clear-after`. This used ordinary Xous BIO loading and PDDB app-key storage; it did not use developer mode or modify `boot1` or eFuses. The image was cleared after the run.
+
+The physical adapter, [`sw/baosieve_policy_dabao/main.c`](sw/baosieve_policy_dabao/main.c), is **1,504 B** and runs the same policy engine, lock handling, protected-window checks, WREN state, and audit encoding. Its transport is adapted to the stock signed console: `dabao-console` exposes one BIO core and `FIFO0` (`bio tx` / `bio rx`), not four independently started cores or FIFO banks 0–3. The adapter receives host-injected tagged frames and returns audit words on shared FIFO0. It does not claim to physically capture SPI pins or replay approved traffic. The complete RX/Policy/TX/Monitor pipeline and four-bank handoff remain verified in `baochip/bio-sim` against the unmodified `bio_bdma` ASIC RTL.
+
+All six physical cases passed and produced nine audit records. WREN is independently audited before its associated write/erase transaction.
+
+| Case | Seq | Result | Op / len | x31 low 8 | Address | Audit words `(word0, word1)` |
+|---|---:|---|---|---:|---:|---|
+| Post-lock `SET_WINDOW` tamper | 0 | `DENY_POLICY_LOCKED` (11) | `00` / 0 | `d1` | `000000` | `0b000000`, `d1000000` |
+| `0x03` READ | 1 | ALLOW | `03` / 4 | `95` | `000100` | `80030401`, `95000100` |
+| WREN for allowed PAGE_PROGRAM | 2 | ALLOW | `06` / 1 | `19` | `000000` | `80060102`, `19000000` |
+| PAGE_PROGRAM at `0x050000` | 3 | ALLOW | `02` / 5 | `da` | `050000` | `80020503`, `da050000` |
+| WREN for protected erase | 4 | ALLOW | `06` / 1 | `59` | `000000` | `80060104`, `59000000` |
+| Protected `0x20` erase at `0x001000` | 5 | `DENY_PROTECTED_REGION` (9) | `20` / 4 | `e8` | `001000` | `09200405`, `e8001000` |
+| `0xC7` chip erase | 6 | `DENY_FORBIDDEN_OPCODE` (4) | `c7` / 1 | `98` | `000000` | `04c70106`, `98000000` |
+| WREN for wrapping PAGE_PROGRAM | 7 | ALLOW | `06` / 1 | `59` | `000000` | `80060107`, `59000000` |
+| PAGE_PROGRAM at `0xFFFFFC` with 8-byte payload | 8 | `DENY_ADDR_WRAP` (7) | `02` / 12 | `60` | `fffffc` | `07020c08`, `60fffffc` |
+
+The audit word's timestamp byte is the real hardware `aclk_counter() & 0xff`; it records the low 8 bits only, so it is a modulo-256 cycle stamp and cannot recover the full x31 count. Exact captured output is in [`evidence/dabao-live.log`](evidence/dabao-live.log); the copy contains no device UUID or serial identifier.
+
+To reproduce, build/copy the 1,504-byte image to `build/baosieve_policy_dabao.bin`, install `bio-loader` on `PATH`, then run:
+
+```sh
+scripts/run_on_dabao.py --upload --clear-after
+```
+
+The uploader stores the image in Xous PDDB app keys and reloads it into BIO RAM; `--clear-after` removes that BIO program after the test.
+
 ## Honest Verification Boundary
 
-The simulator exercises `bio_bdma` ASIC RTL without RTL modifications. It verifies the BIO instruction streams, FIFO handoff, SPI GPIO waveform, policy decisions, audit output, and the Core 3 invariant response in that model.
+The simulator exercises `bio_bdma` ASIC RTL without RTL modifications. It verifies the BIO instruction streams, FIFO handoff, SPI GPIO waveform, policy decisions, audit output, and the Core 3 invariant response in that model. The physical Dabao run independently executes the policy code on Baochip-1x hardware through the stock one-core/FIFO0 console, but uses host-injected frames and audits rather than the four-core GPIO capture/replay path.
 
 It does **not** simulate Xous MMU single-owner peripheral isolation or physical Dabao IOX pin routing. Those are architectural and board-level boundaries that require separate platform and hardware validation. The test-only `gpio_loopback` simulator command connects selected `gpio_out` bits back to `gpio_in`; Test #14 uses it so Core 3 can observe the compromised transmitter's CS and tamper outputs. This is not evidence of physical pin routing.
 

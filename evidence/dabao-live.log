@@ -1,0 +1,376 @@
+[upload] stock bio-loader -> /dev/ttyACM0: build/baosieve_policy_dabao.bin (1504 B); stored in Xous PDDB app keys, then reloaded to BIO RAM; no flashing/dev-mode
+[INFO] Draining stale serial data...
+[INFO] Buffer already empty
+[INFO] Sending 'bio ready'...
+[DEV]  bio ready
+[OK]  Device ready
+[INFO] Uploading 24/60 chunks via /dev/ttyACM0 @ 1000000 baud, then 'pad' for remaining 36
+[DBG]  skipping echo: [console] bio AAA3EQAACaB5cQbWItQm0jcFAAAjIAVMNwUAACMABU43BQAAIwAFUDcFAAAjIAVSNwUAAL1FIyC1VDcFAAATBQVaj88DIQ==
+[OK]  Chunk  1/24
+[DBG]  skipping echo: [console] bio AAG3BQAAk4UFWDcGAAATBgZWkwYFASMgBgAjoAUAIyAFABEFkQURBuMX1f43BQAAEwUFXJMFBQIjAAUABQXjHbX+pjSONA==
+[OK]  Chunk  2/24
+[DBG]  skipping echo: [console] bio AAI3AwBAEwQD+DcFAAF9FSrQNwYAMLcGAAC3BwAgNyUsBBMFBdi3BQAAk4UFVi7OtwUAAJOFBVguzLcFAACThQVaZ2rDMw==
+[OK]  Chunk  3/24
+[DBG]  skipping echo: [console] bio AAMuyrcAABBCh2MKxwRjC/cAYwoXBOMZZ/6DxQZOhYnl1dmowoNCh4PFBk6tybcEAACDpQRSE4cVACOg5FKT9fUPJmeIaA==
+[OK]  Chunk  4/24
+[DBG]  skipping echo: [console] bio AAQ3BwAL2Y1+h2IHLog6iH6H/oWZjeGN4+2l/nW3hUUjgLZOVbfChQPHBk49z7cEAACDpQRSE4cVACOg5FKT9fUPpPaC7w==
+[OK]  Chunk  5/24
+[DBG]  skipping echo: [console] bio AAU3BwAL2Y1+h2IHLog6iH6H/oWZjeGN4+2l/rW3twUAAIOiBUyNRePgVfaCVW2Ps/WzAONqt/STlCIAckMmkyMgeN50RA==
+[OK]  Chunk  6/24
+[DBG]  skipping echo: [console] bio AAazADcDAEDiRaaVmMGSA5PVwwFxEWJHEQG6lIzAhQK3BQAAI6BVTAW3kgWRgTcHAAAjILdUCb+BRjcFAAATBQVcPSSOUw==
+[OK]  Chunk  7/24
+[DBG]  skipping echo: [console] bio AAcqzhMF9Acq0DclLASTBAXYNwUAABMFBVYqxDcFAAATBQVYKsI3BQAAEwUFWirABWV9FSrGN/X/AAUFKshChZNVMl4+Iw==
+[OK]  Chunk  8/24
+[DBG]  skipping echo: [console] bio AAjlAY3FNwYAAANGBlwTtxYAfRdxj41HY4T1AglFY56lAjcFAAAjAAVQiUUNoP1F4+fV/PJFtpWFBiOApQDBt4JWWBN1UQ==
+[OK]  Chunk  9/24
+[DBG]  skipping echo: [console] bio AAnpjjcFAAAjAAVQjUUBRTqGAUcZLIFGXbe3BwAAjcIVRWNZxQQTBfAFY0DFBhlFYwmmBhMFAAJjEaYGDUWVqDcGi6AR7Q==
+[OK]  Chunk 10/24
+[DBG]  skipping echo: [console] bio AAoAAAMlBlIjgAdQkwUVACMgtlITdfUPtwUAAU2N/oXiBSqILoh+hf6FiY3hjePtlf5VtwVFYwCmBglFYwqmAg1FoC07Dw==
+[OK]  Chunk 11/24
+[DBG]  skipping echo: [console] bio AAtjHKYAAUUtoBMFcAxjBKYEEwUABmMApgQjgAdQlUU1qDcFAAADRQVUCYkR7SWgCUW3BQAAg6UFVDPVpQAFiRnJ9C0YuQ==
+[OK]  Chunk 12/24
+[DBG]  skipping echo: [console] bio AAwZRWMepgAFRWOYpgIBRyOAp1AFoCOAB1CRRQFFFb8TBQACYwmmBBN15g+JRWMEtQQBRwVFgUUxvzcGAAADJQZSixbKLw==
+[OK]  Chunk 13/24
+[DBG]  skipping echo: [console] bio AA0jgAdQ4gbBgpMFFQAjILZSE3X1D7cFBgbVjU2N/oXiBSqILoh+hf6FiY3hjYFG4+yV/mm1EUVj5KYEE0UmAJPF8HfArA==
+[OK]  Chunk 14/24
+[DBG]  skipping echo: [console] bio AA5GAE2NEzUVAB3pNwcAAANFF1yDRSdcA0c3XEIFogVNjUmPCUVjEaYCM4XmAG0VKsphgRXJI4AHUJ1FCUZloCOAjmrL0w==
+[OK]  Chunk 15/24
+[DBG]  skipping echo: [console] bio AA8HUJlFmb8TBQAC4xSm9kJFY2inACOAB1CdRRMGAAJZoDJFOpUqygPFB1ApyTcFAACDIwVMY4gDBBMF5v8zM6AAEppWsw==
+[OK]  Chunk 16/24
+[DBG]  skipping echo: [console] bio ABAFAxrMAkWSQCJDDEHiR/2Ngc2DpwAAY+nnAIMiAwBxEeJFEQFj8lUC/RMRA5EAEQXjnQP8AUW3BwAA0b0jgAdQ52V84Q==
+[OK]  Chunk 17/24
+[DBG]  skipping echo: [console] bio ABGhRQG9AUXhtTM1VwBxEeJFEQGztbcATY2TBZUANwUAACMABVABRfWzMzWgAH4F4gVNjWIGIYLiBrcFAACDpwVSVqRoSQ==
+[OK]  Chunk 18/24
+[DBG]  skipping echo: [console] bio ABLBglWOUY0ThhcAI6DFUpP19w9Njf6F4gUiByGD2Y0qiC6IfoW3BQBAk4UF+DcmLAQTBgbY/oaJju2O4+3G/oKArdpHyw==
+[OK]  Chunk 19/24
+[DBG]  skipping echo: [console] bio ABMAAAAAEwAAABMAAAATAAAAEwAAABMAAAATAAAAEwAAAAAAAAATAAAAEwAAABMAAAATAAAAEwAAABMAAAATAAAAuumi4Q==
+[OK]  Chunk 20/24
+[DBG]  skipping echo: [console] bio ABQAAAAAEwAAABMAAAATAAAAEwAAABMAAAATAAAAEwAAAAAAAAATAAAAEwAAABMAAAATAAAAEwAAABMAAAATAAAAjpwS0Q==
+[OK]  Chunk 21/24
+[DBG]  skipping echo: [console] bio ABUPAAAAEwAAABMAAAATAAAAEwAAABMAAAATAAAAEwAAAAAAAAAAAAAAAAAAAAAAAAATAAAAEwAAABMAAAATAAAAxgsTfQ==
+[OK]  Chunk 22/24
+[DBG]  skipping echo: [console] bio ABYAAAAAAAAAAAAAAAAAAAAAEwAAABMAAAATAAAAEwAAAAAAAAAAAAAAAAAAAAAAAAATAAAAEwAAABMAAAATAAAADjTGcA==
+[OK]  Chunk 23/24
+[DBG]  skipping echo: [console] bio ABcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAS5N1+A==
+[OK]  Chunk 24/24
+[INFO] Sending pad command (36 slots zero-filled on device)
+[OK]  Pad accepted - transfer complete
+[DEV]  bio  relloadd
+[DEV]  INFO:dabao_console::cmds::bio: code: [37, 11, 0, 0, 9, a0, 79, 71, 6, d6, 22, d4, 26, d2, 37, 5] (apps-dabao/dabao-console/src/cmds/bio.rs:204)
+[DEV]  INFO:dabao_console::cmds::bio: Actual quantum frequency: 350000000Hz (apps-dabao/dabao-console/src/cmds/bio.rs:214)
+[DEV]  INFO:dabao_console::cmds::bio: Finalized pin spec [] (apps-dabao/dabao-console/src/cmds/bio.rs:223)
+[DEV]  INFO:dabao_console::cmds::bio: Set core to run ResourceGrant { grant_id: 1, cores: [Core0], fifos: [Fifo0], static_pins: [], dynamic_pin_count: 17 } (apps-dabao/dabao-console/src/cmds/bio.rs:242)
+[OK]  Reload complete
+$ bio ready
+bio ready
+[console] bio ready
+OK
+[physical] port=/dev/ttyACM0; image=build/baosieve_policy_dabao.bin; upload=bio-loader
+$ bio tx 0x20000000
+[console] bio tx 0x20000000
+INFO:dabao_console::cmds::bio: 20000000 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x03000000
+bio tx 0x03000000
+[console] bio tx 0x03000000
+INFO:dabao_console::cmds::bio: 3000000 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x0003ffff
+bio  tx  0x000033fffff
+[console] bio tx 0x0003ffff
+[console] bio tx 0x0003ffff
+INFO:dabao_console::cmds::bio: 3ffff (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x30000000
+bio tx 0x30000000
+[console] bio tx 0x30000000
+INFO:dabao_console::cmds::bio: 30000000 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x20000000
+bio tx 0x20000000
+[console] bio tx 0x20000000
+INFO:dabao_console::cmds::bio: 20000000 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x03040000
+bio tx 0x03040000
+[console] bio tx 0x03040000
+INFO:dabao_console::cmds::bio: 3040000 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x0004ffff
+bio txx 0xx0004ffff
+[console] bio tx 0x0004ffff
+INFO:dabao_console::cmds::bio: 4ffff (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio rx 2 2
+bio rx 2 2
+[console] bio rx 2 2
+INFO:bao1x_hal_service::servers::bio: DBG_Core0: 110 (services/bao1x-hal-service/src/servers/bio.rs:70)
+INFO:dabao_console::cmds::bio: b000000 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+INFO:dabao_console::cmds::bio: d1000000 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+OK
+PASS post-lock SET_WINDOW: DENY_POLICY_LOCKED op=0x00 len=0 seq=0 x31_low8=0xd1 addr=0x000000 audit=0x0b000000,0xd1000000
+$ bio tx 0x40000000
+bio tx 0x40000000
+[console] bio tx 0x40000000
+INFO:dabao_console::cmds::bio: 40000000 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x00000003
+bio tx 0x0000000003
+
+[console] bio tx 0x00000003
+INFO:dabao_console::cmds::bio: 3 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x00000000
+bio tx 0x00000000
+[console] bio tx 0x00000000
+INFO:dabao_console::cmds::bio: 0 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x00000001
+bio tx 0x00000001
+[console] bio tx 0x00000001
+INFO:dabao_console::cmds::bio: 1 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x00000000
+bio tx 0x00000000
+[console] bio tx 0x00000000
+INFO:dabao_console::cmds::bio: 0 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x40000004
+bio tx 0x400000004
+[console] bio tx 0x40000004
+INFO:dabao_console::cmds::bio: 40000004 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio rx 2 2
+bio rx 2 2
+[console] bio rx 2 2
+INFO:bao1x_hal_service::servers::bio: DBG_Core0: 4b8 (services/bao1x-hal-service/src/servers/bio.rs:70)
+INFO:dabao_console::cmds::bio: 80030401 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+INFO:dabao_console::cmds::bio: 95000100 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+OK
+PASS benign READ: ALLOW op=0x03 len=4 seq=1 x31_low8=0x95 addr=0x000100 audit=0x80030401,0x95000100
+$ bio tx 0x00000006
+bio tx 0x00000006
+[console] bio tx 0x00000006
+INFO:dabao_console::cmds::bio: 6 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x40000001
+bio tx 0x400000001
+[console] bio tx 0x40000001
+INFO:dabao_console::cmds::bio: 40000001 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio rx 2 2
+bio rx 2 2
+[console] bio rx 2 2
+INFO:bao1x_hal_service::servers::bio: DBG_Core0: 4ba (services/bao1x-hal-service/src/servers/bio.rs:70)
+INFO:dabao_console::cmds::bio: 80060102 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+INFO:dabao_console::cmds::bio: 19000000 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+OK
+PASS benign WREN: ALLOW op=0x06 len=1 seq=2 x31_low8=0x19 addr=0x000000 audit=0x80060102,0x19000000
+$ bio tx 0x00000002
+bioo tx 00x0000000002
+[console] bio tx 0x00000002
+INFO:dabao_console::cmds::bio: 2 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x00000005
+bio tx 0x00000005
+[console] bio tx 0x00000005
+INFO:dabao_console::cmds::bio: 5 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x00000000
+bio tx 0x00000000
+[console] bio tx 0x00000000
+INFO:dabao_console::cmds::bio: 0 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x00000000
+bio tx 0x00000000
+[console] bio tx 0x00000000
+INFO:dabao_console::cmds::bio: 0 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x000000aa
+bio tx 00x0000000aa
+[console] bio tx 0x000000aa
+INFO:dabao_console::cmds::bio: aa (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x40000005
+bio tx 0x40000005
+[console] bio tx 0x40000005
+INFO:dabao_console::cmds::bio: 40000005 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio rx 2 2
+bio rx 2 2
+[console] bio rx 2 2
+INFO:bao1x_hal_service::servers::bio: DBG_Core0: 4b6 (services/bao1x-hal-service/src/servers/bio.rs:70)
+INFO:dabao_console::cmds::bio: 80020503 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+INFO:dabao_console::cmds::bio: da050000 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+OK
+PASS benign PAGE_PROGRAM: ALLOW op=0x02 len=5 seq=3 x31_low8=0xda addr=0x050000 audit=0x80020503,0xda050000
+$ bio tx 0x00000006
+bio tx 0x00000006
+[console] bio tx 0x00000006
+INFO:dabao_console::cmds::bio: 6 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x40000001
+bio tx 0x40000001
+[console] bio tx 0x40000001
+INFO:dabao_console::cmds::bio: 40000001 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio rx 2 2
+bio rx 2 2
+[console] bio rx 2 2
+INFO:bao1x_hal_service::servers::bio: DBG_Core0: 4b4 (services/bao1x-hal-service/src/servers/bio.rs:70)
+INFO:dabao_console::cmds::bio: 80060104 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+INFO:dabao_console::cmds::bio: 59000000 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+OK
+PASS armed WREN: ALLOW op=0x06 len=1 seq=4 x31_low8=0x59 addr=0x000000 audit=0x80060104,0x59000000
+$ bio tx 0x00000020
+bio tx 00x00000000200
+[console] bio tx 0x00000020
+INFO:dabao_console::cmds::bio: 20 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x00000000
+bio tx 0x00000000
+[console] bio tx 0x00000000
+INFO:dabao_console::cmds::bio: 0 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x00000010
+bio tx 0x00000010
+[console] bio tx 0x00000010
+INFO:dabao_console::cmds::bio: 10 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x00000000
+bio tx 0x00000000
+[console] bio tx 0x00000000
+INFO:dabao_console::cmds::bio: 0 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x40000004
+bio tx 0x40000004
+[console] bio tx 0x40000004
+INFO:dabao_console::cmds::bio: 40000004 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio rx 2 2
+bioo rx 2 2
+[console] bio rx 2 2
+INFO:bao1x_hal_service::servers::bio: DBG_Core0: 4b8 (services/bao1x-hal-service/src/servers/bio.rs:70)
+INFO:dabao_console::cmds::bio: 9200405 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+INFO:dabao_console::cmds::bio: e8001000 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+OK
+PASS protected SECTOR_ERASE: DENY_PROTECTED_REGION op=0x20 len=4 seq=5 x31_low8=0xe8 addr=0x001000 audit=0x09200405,0xe8001000
+$ bio tx 0x000000c7
+bio tx 00x000000c7
+[console] bio tx 0x000000c7
+INFO:dabao_console::cmds::bio: c7 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x40000001
+bio  tx 0x40000001
+[console] bio tx 0x40000001
+INFO:dabao_console::cmds::bio: 40000001 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio rx 2 2
+bio rx 2 2
+[console] bio rx 2 2
+INFO:bao1x_hal_service::servers::bio: DBG_Core0: 4b4 (services/bao1x-hal-service/src/servers/bio.rs:70)
+INFO:dabao_console::cmds::bio: 4c70106 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+INFO:dabao_console::cmds::bio: 98000000 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+OK
+PASS CHIP_ERASE: DENY_FORBIDDEN_OPCODE op=0xc7 len=1 seq=6 x31_low8=0x98 addr=0x000000 audit=0x04c70106,0x98000000
+$ bio tx 0x00000006
+bio  tx  0x00000000006
+[console] bio tx 0x00000006
+INFO:dabao_console::cmds::bio: 6 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x40000001
+bio tx  0x440000001
+[console] bio tx 0x40000001
+INFO:dabao_console::cmds::bio: 40000001 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio rx 2 2
+bio rx 22 2
+
+[console] bio rx 2 2
+INFO:bao1x_hal_service::servers::bio: DBG_Core0: 4b8 (services/bao1x-hal-service/src/servers/bio.rs:70)
+INFO:dabao_console::cmds::bio: 80060107 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+INFO:dabao_console::cmds::bio: 59000000 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+OK
+PASS armed WREN for wrap: ALLOW op=0x06 len=1 seq=7 x31_low8=0x59 addr=0x000000 audit=0x80060107,0x59000000
+$ bio tx 0x00000002
+bio tx 0x000000002
+
+[console] bio tx 0x00000002
+INFO:dabao_console::cmds::bio: 2 (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x000000ff
+bio tx 0x000000ff
+[console] bio tx 0x000000ff
+INFO:dabao_console::cmds::bio: ff (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x000000ff
+bio tx 0x0000000ff
+[console] bio tx 0x000000ff
+INFO:dabao_console::cmds::bio: ff (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x000000fc
+bio tx 0x000000fc
+[console] bio tx 0x000000fc
+INFO:dabao_console::cmds::bio: fc (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x000000aa
+bio tx 0x000000aa
+[console] bio tx 0x000000aa
+INFO:dabao_console::cmds::bio: aa (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x000000aa
+bio tx 0x00000000aa
+[console] bio tx 0x000000aa
+INFO:dabao_console::cmds::bio: aa (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x000000aa
+bio tx 0x000000aa
+[console] bio tx 0x000000aa
+INFO:dabao_console::cmds::bio: aa (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x000000aa
+bio tx 0x0000000aaa
+[console] bio tx 0x000000aa
+INFO:dabao_console::cmds::bio: aa (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x000000aa
+bio tx 0x000000aa
+[console] bio tx 0x000000aa
+INFO:dabao_console::cmds::bio: aa (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x000000aa
+bio tx 0x000000aa
+[console] bio tx 0x000000aa
+INFO:dabao_console::cmds::bio: aa (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x000000aa
+bio tx 0x0000000aa
+
+[console] bio tx 0x000000aa
+INFO:dabao_console::cmds::bio: aa (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x000000aa
+bio tx 0x000000aa
+[console] bio tx 0x000000aa
+INFO:dabao_console::cmds::bio: aa (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio tx 0x4000000c
+bio tx 0x4000000c
+[console] bio tx 0x4000000c
+INFO:dabao_console::cmds::bio: 4000000c (apps-dabao/dabao-console/src/cmds/bio.rs:486)
+OK
+$ bio rx 2 2
+bio rx 2 2
+[console] bio rx 2 2
+INFO:bao1x_hal_service::servers::bio: DBG_Core0: 4b6 (services/bao1x-hal-service/src/servers/bio.rs:70)
+INFO:dabao_console::cmds::bio: 7020c08 (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+INFO:dabao_console::cmds::bio: 60fffffc (apps-dabao/dabao-console/src/cmds/bio.rs:451)
+OK
+PASS 24-bit wraparound PAGE_PROGRAM: DENY_ADDR_WRAP op=0x02 len=12 seq=8 x31_low8=0x60 addr=0xfffffc audit=0x07020c08,0x60fffffc
+
+PHYSICAL RESULT: 9/9 audit records verified on Baochip-1x
+[cleanup] invoking stock bio-loader --clear (clears BIO PDDB app keys)
+--clear specified; ignoring all other arguments
+[INFO] Sending bio clear...
+[DEV]  bio clear
+[OK]  BIO program cleared
