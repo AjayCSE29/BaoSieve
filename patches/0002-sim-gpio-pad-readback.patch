@@ -1,0 +1,56 @@
+--- a/sim/sim_main.cpp
++++ b/sim/sim_main.cpp
+@@ -21,6 +21,7 @@
+ //   fifo_read  {bank, count?, via?}                pop word(s) from an RX FIFO
+ //   start      {cores:[..], restart?, clkdiv_restart?}   compose+write sfr_ctrl
+ //   monitor    {signal, bit?}                      watch a top-level signal edge
++//   gpio_loopback {mask}                            feed selected gpio_out pads back to gpio_in
+ //   inject     {events:[{cycle,pin,value}...]}      schedule timestamped pin events
+ //   run|delay  {cycles, stop_on_trap?}             advance N fclk cycles
+ //
+@@ -154,6 +155,7 @@
+     uint32_t fclk_half_ps, pclk_div;
+     uint64_t fclk_hz;
+     bool     tracing = false;
++    uint32_t gpio_loopback_mask = 0;
+ 
+     std::map<std::string, ApbPort> ports;
+ 
+@@ -303,6 +305,13 @@
+         if (val) g|=(1u<<pin); else g&=~(1u<<pin);
+         dut->gpio_in=g;
+     }
++    void set_gpio_loopback(uint32_t mask) { gpio_loopback_mask = mask; }
++    void update_gpio_loopback() {
++        if (!gpio_loopback_mask) return;
++        uint32_t out = static_cast<uint32_t>(dut->gpio_out);
++        uint32_t in = static_cast<uint32_t>(dut->gpio_in);
++        dut->gpio_in = (in & ~gpio_loopback_mask) | (out & gpio_loopback_mask);
++    }
+     void schedule_inject(uint64_t rel_cycle, int pin, int val) {
+         injects.push_back({cycle+rel_cycle, pin, val});
+         inject_dirty = true;        // sort lazily before the next application
+@@ -322,7 +331,10 @@
+     }
+ 
+     // one fclk cycle, with injection applied first and monitors sampled after
+-    void tick() { apply_due_injects(); half_step(); half_step(); cycle++; sample_monitors(); }
++    void tick() {
++        apply_due_injects(); update_gpio_loopback(); half_step();
++        update_gpio_loopback(); half_step(); cycle++; sample_monitors();
++    }
+ 
+     void draw_bar(uint64_t done, uint64_t total,
+                   std::chrono::steady_clock::time_point t0) {
+@@ -743,6 +755,11 @@
+         sim.add_monitor(c.at("signal").get<std::string>(),
+                         c.value("bit",-1), c.contains("bit"));
+ 
++    } else if (cmd=="gpio_loopback") {
++        uint32_t mask = parse_u32(c.at("mask"));
++        sim.set_gpio_loopback(mask);
++        printf("[gpio_loopback] gpio_out -> gpio_in mask=0x%08x\n", mask);
++
+     } else if (cmd=="inject") {
+         for (auto& e : c.at("events"))
+             sim.schedule_inject(parse_u64(e.at("cycle")),

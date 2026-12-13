@@ -1,0 +1,86 @@
+--- a/sw/clang2rustasm.py
++++ b/sw/clang2rustasm.py
+@@ -316,7 +316,8 @@
+ 
+             m = re.match(r'\.section\s+([^\s,]+)', stripped)
+             sec_name = m.group(1) if m else ""
+-            if ".rodata" in sec_name or ".bss" in sec_name or ".data" in sec_name:
++            if any(name in sec_name for name in
++                   (".rodata", ".bss", ".sbss", ".data", ".sdata")):
+                 in_data_section = True
+                 current_section = sec_name
+                 pending_align = 1
+@@ -631,15 +632,8 @@
+             num  = label_map[lname]
+             lpos = label_positions.get(lname, current_line_idx + 1)
+             ref  = f"{num}f" if lpos > current_line_idx else f"{num}b"
+-            if offset_str:
+-                # No alias covers this offset -- warn and emit bare ref
+-                # (the +N form is invalid in inline asm; caller should add
+-                # -fno-merge-globals or restructure to avoid this)
+-                WARNINGS.append(
+-                    f"WARNING: %{kind}({lname}{offset_str}) has no .set alias -- "
+-                    f"emitting bare %{kind}({ref}), offset {offset_str} dropped"
+-                )
+-            return f"%{kind}({ref})"
++            # Keep numeric addends on relocations (for example frame+2).
++            return f"%{kind}({ref}{offset_str})"
+         return m.group(0)
+ 
+     # Pattern: %reloc(label_name[+/-offset]?)
+@@ -1641,8 +1635,7 @@
+     # Reserve a 4-byte code-end marker and one 4-byte address
+     # per marked symbolic jump during the temporary probe link.
+     # The final image remains limited to 0xF00 bytes.
+-    linker_script = """OUTPUT_FORMAT(binary)
+-ENTRY(0)
++    linker_script = """ENTRY(0)
+ MEMORY {
+     MEM : ORIGIN = 0x00000000, LENGTH = 0xF04
+ }
+@@ -1650,8 +1643,9 @@
+     . = 0x0;
+     .text   : { *(.text*)   } > MEM
+     .rodata : { *(.rodata*) } > MEM
+-    .data   : { *(.data*)   } > MEM
++    .data   : { *(.data*) *(.sdata*) } > MEM
+     .bio_metadata : { *(.bio_metadata) } > MEM
++    .bss    : { *(.bss*) *(.sbss*) *(COMMON) } > MEM
+     /DISCARD/ : { *(.eh_frame*) *(.note*) *(.comment) }
+ }
+ """
+@@ -1669,6 +1663,11 @@
+         os.remove(bin_path)
+     except FileNotFoundError:
+         pass
++    elf_path = bin_path + ".elf"
++    try:
++        os.remove(elf_path)
++    except FileNotFoundError:
++        pass
+ 
+     cmd = [
+         zig_exe, "cc",
+@@ -1681,13 +1680,21 @@
+         "-mcpu=generic_rv32",
+         "-nostdlib",
+         f"-T{ld_path}",
+-        "-o", bin_path,
++        "-o", elf_path,
+         asm_path,
+     ]
+     result = subprocess.run(cmd, capture_output=True, text=True)
+     if result.returncode != 0:
+         print(result.stderr, file=sys.stderr)
+         sys.exit(f"[ERROR] Assembly/linking failed for {asm_path}")
++    result = subprocess.run(
++        [zig_exe, "objcopy", "-O", "binary", elf_path, bin_path],
++        capture_output=True, text=True,
++    )
++    if result.returncode != 0:
++        print(result.stderr, file=sys.stderr)
++        sys.exit(f"[ERROR] ELF-to-binary conversion failed for {elf_path}")
++    os.remove(elf_path)
+     if not verify:
+         return
+     try:

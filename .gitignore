@@ -1,0 +1,12 @@
+# Verification workspaces and generated simulator outputs
+build/
+waveform/*.fst
+
+# BIO build products
+sw/baosieve_*/baosieve_*.bin
+sw/baosieve_*/baosieve_*.rs
+sw/baosieve_*/baosieve_*.s
+sw/baosieve_*/baosieve_*.dis
+sw/baosieve_*/baosieve_*.ld
+sw/baosieve_*/baosieve_*.bin.elf
+__pycache__/
